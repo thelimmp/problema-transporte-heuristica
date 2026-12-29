@@ -1,0 +1,13 @@
+# Compiled binaries
+*.exe
+*.out
+*.app
+*.o
+*.obj
+problema_transporte
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

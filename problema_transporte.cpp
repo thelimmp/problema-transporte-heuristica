@@ -1,173 +1,187 @@
+#include <algorithm>
+#include <iomanip>
 #include <iostream>
+#include <limits>
+#include <vector>
+
 using namespace std;
 
 class ProblemaTransporte {
 private:
-    int m, n;
-    int** costos, **asignacion;
-    int* oferta, *demanda;
-    bool* filaActiva, *columnaActiva;
+    int m = 0;
+    int n = 0;
+    vector<vector<int>> costos;
+    vector<vector<int>> asignacion;
+    vector<int> oferta;
+    vector<int> demanda;
+    vector<bool> filaActiva;
+    vector<bool> columnaActiva;
 
-    double calcularPenalizacionFila(int i) {
-        int min = 1000000, max = -1;
-        for (int j = 1; j <= n; j++) {
+    double calcularPenalizacionFila(int i) const {
+        int minCosto = numeric_limits<int>::max();
+        int maxCosto = numeric_limits<int>::min();
+        for (int j = 0; j < n; j++) {
             if (columnaActiva[j]) {
-                if (costos[i][j] < min) min = costos[i][j];
-                if (costos[i][j] > max) max = costos[i][j];
+                minCosto = min(minCosto, costos[i][j]);
+                maxCosto = max(maxCosto, costos[i][j]);
             }
         }
-        return (min + max) / 2.0;
+        return (minCosto + maxCosto) / 2.0;
     }
 
-    double calcularPenalizacionColumna(int j) {
-        int min = 1000000, max = -1;
-        for (int i = 1; i <= m; i++) {
+    double calcularPenalizacionColumna(int j) const {
+        int minCosto = numeric_limits<int>::max();
+        int maxCosto = numeric_limits<int>::min();
+        for (int i = 0; i < m; i++) {
             if (filaActiva[i]) {
-                if (costos[i][j] < min) min = costos[i][j];
-                if (costos[i][j] > max) max = costos[i][j];
+                minCosto = min(minCosto, costos[i][j]);
+                maxCosto = max(maxCosto, costos[i][j]);
             }
         }
-        return (min + max) / 2.0;
+        return (minCosto + maxCosto) / 2.0;
     }
 
-    void inicializarMatrices() {
-        costos = new int*[m + 1];
-        asignacion = new int*[m + 1];
-        for (int i = 1; i <= m; i++) {
-            costos[i] = new int[n + 1];
-            asignacion[i] = new int[n + 1];
-            for (int j = 1; j <= n; j++) asignacion[i][j] = 0;
-        }
-
-        oferta = new int[m + 1];
-        demanda = new int[n + 1];
-        filaActiva = new bool[m + 1];
-        columnaActiva = new bool[n + 1];
-    }
-
-    void liberarMemoria() {
-        for (int i = 1; i <= m; i++) {
-            delete[] costos[i];
-            delete[] asignacion[i];
-        }
-        delete[] costos;
-        delete[] asignacion;
-        delete[] oferta;
-        delete[] demanda;
-        delete[] filaActiva;
-        delete[] columnaActiva;
+    bool hayActivas() const {
+        bool fila = any_of(filaActiva.begin(), filaActiva.end(), [](bool v) { return v; });
+        bool col = any_of(columnaActiva.begin(), columnaActiva.end(), [](bool v) { return v; });
+        return fila && col;
     }
 
 public:
-    void leerDatos() {
+    bool leerDatos() {
         while (true) {
             cout << "Ingrese numero de origenes (filas): ";
-            cin >> m;
-            cout << "Ingrese numero de destinos (columnas): ";
-            cin >> n;
+            if (!(cin >> m) || m <= 0) {
+                cerr << "Error: el numero de origenes debe ser un entero positivo.\n";
+                return false;
+            }
 
-            inicializarMatrices();
+            cout << "Ingrese numero de destinos (columnas): ";
+            if (!(cin >> n) || n <= 0) {
+                cerr << "Error: el numero de destinos debe ser un entero positivo.\n";
+                return false;
+            }
+
+            costos.assign(m, vector<int>(n, 0));
+            asignacion.assign(m, vector<int>(n, 0));
+            oferta.assign(m, 0);
+            demanda.assign(n, 0);
+            filaActiva.assign(m, true);
+            columnaActiva.assign(n, true);
 
             cout << "Ingrese la matriz de costos (" << m << "x" << n << "):\n";
-            for (int i = 1; i <= m; i++)
-                for (int j = 1; j <= n; j++)
-                    cin >> costos[i][j];
+            for (int i = 0; i < m; i++) {
+                for (int j = 0; j < n; j++) {
+                    if (!(cin >> costos[i][j])) {
+                        cerr << "Error: lectura invalida en la matriz de costos.\n";
+                        return false;
+                    }
+                }
+            }
 
             cout << "Ingrese las ofertas:\n";
-            for (int i = 1; i <= m; i++) {
-                cin >> oferta[i];
-                filaActiva[i] = true;
+            for (int i = 0; i < m; i++) {
+                if (!(cin >> oferta[i]) || oferta[i] < 0) {
+                    cerr << "Error: oferta invalida.\n";
+                    return false;
+                }
+                if (oferta[i] == 0) {
+                    filaActiva[i] = false;
+                }
             }
 
             cout << "Ingrese las demandas:\n";
-            for (int j = 1; j <= n; j++) {
-                cin >> demanda[j];
-                columnaActiva[j] = true;
+            for (int j = 0; j < n; j++) {
+                if (!(cin >> demanda[j]) || demanda[j] < 0) {
+                    cerr << "Error: demanda invalida.\n";
+                    return false;
+                }
+                if (demanda[j] == 0) {
+                    columnaActiva[j] = false;
+                }
             }
 
             cout << "\nMatriz de costos:\n";
-            for (int i = 1; i <= m; i++){
-                for (int j = 1; j <= n; j++){
-                    cout << costos[i][j]<<"\t";
+            for (int i = 0; i < m; i++) {
+                for (int j = 0; j < n; j++) {
+                    cout << costos[i][j] << "\t";
                 }
                 cout << "\n";
             }
 
-            int totalOferta = 0, totalDemanda = 0;
-            for (int i = 1; i <= m; i++) totalOferta += oferta[i];
-            for (int j = 1; j <= n; j++) totalDemanda += demanda[j];
+            long long totalOferta = 0;
+            long long totalDemanda = 0;
+            for (int o : oferta) totalOferta += o;
+            for (int d : demanda) totalDemanda += d;
 
-            if (totalOferta == totalDemanda) break;
+            if (totalOferta == totalDemanda) {
+                return true;
+            }
 
             cout << "\nEl problema no esta balanceado:\n";
             cout << "   Total oferta: " << totalOferta << "\n";
             cout << "   Total demanda: " << totalDemanda << "\n";
             cout << "Por favor, ingrese datos balanceados.\n\n";
-
-            liberarMemoria();
         }
     }
 
     void resolver() {
-        while (true) {
-            double* penalizacion = new double[m + n + 2];
-            bool* esFila = new bool[m + n + 2];
-            int* indice = new int[m + n + 2];
-            int totalPen = 0;
+        cout << fixed << setprecision(2);
 
-            for (int i = 1; i <= m; i++) {
+        while (hayActivas()) {
+            double maxPen = -numeric_limits<double>::infinity();
+            bool esFila = true;
+            int idxSel = -1;
+
+            for (int i = 0; i < m; i++) {
                 if (filaActiva[i]) {
-                    penalizacion[totalPen] = calcularPenalizacionFila(i);
-                    cout << "Penalizacion fila " << i << ": " << (int)penalizacion[totalPen] << "\n";
-                    esFila[totalPen] = true;
-                    indice[totalPen] = i;
-                    totalPen++;
+                    double pen = calcularPenalizacionFila(i);
+                    cout << "Penalizacion fila " << (i + 1) << ": " << pen << "\n";
+                    if (pen > maxPen) {
+                        maxPen = pen;
+                        esFila = true;
+                        idxSel = i;
+                    }
                 }
             }
 
-            for (int j = 1; j <= n; j++) {
+            for (int j = 0; j < n; j++) {
                 if (columnaActiva[j]) {
-                    penalizacion[totalPen] = calcularPenalizacionColumna(j);
-                    cout << "Penalizacion columna " << j << ": " << (int)penalizacion[totalPen] << "\n";
-                    esFila[totalPen] = false;
-                    indice[totalPen] = j;
-                    totalPen++;
+                    double pen = calcularPenalizacionColumna(j);
+                    cout << "Penalizacion columna " << (j + 1) << ": " << pen << "\n";
+                    if (pen > maxPen) {
+                        maxPen = pen;
+                        esFila = false;
+                        idxSel = j;
+                    }
                 }
             }
 
-            if (totalPen == 0) break;
+            if (idxSel == -1) break;
 
-            // Buscar penalización máxima
-            double maxPen = -1;
-            int idx = -1;
-            for (int i = 0; i < totalPen; i++) {
-                if (penalizacion[i] > maxPen) {
-                    maxPen = penalizacion[i];
-                    idx = i;
-                }
+            if (esFila) {
+                cout << "Penalizacion seleccionada: Fila " << (idxSel + 1)
+                     << " con valor " << maxPen << "\n";
+            } else {
+                cout << "Penalizacion seleccionada: Columna " << (idxSel + 1)
+                     << " con valor " << maxPen << "\n";
             }
 
-            if (esFila[idx])
-                cout << "Penalizacion seleccionada: Fila " << indice[idx] << " con valor " << (int)maxPen << "\n";
-            else
-                cout << "Penalizacion seleccionada: Columna " << indice[idx] << " con valor " << (int)maxPen << "\n";
+            int filaSel = -1;
+            int colSel = -1;
+            int menor = numeric_limits<int>::max();
 
-
-            // Elegir celda
-            int filaSel = -1, colSel = -1;
-            if (esFila[idx]) {
-                filaSel = indice[idx];
-                int menor = 1000000;
-                for (int j = 1; j <= n; j++) {
+            if (esFila) {
+                filaSel = idxSel;
+                for (int j = 0; j < n; j++) {
                     if (columnaActiva[j] && costos[filaSel][j] < menor) {
                         menor = costos[filaSel][j];
                         colSel = j;
                     }
                 }
             } else {
-                colSel = indice[idx];
-                int menor = 1000000;
-                for (int i = 1; i <= m; i++) {
+                colSel = idxSel;
+                for (int i = 0; i < m; i++) {
                     if (filaActiva[i] && costos[i][colSel] < menor) {
                         menor = costos[i][colSel];
                         filaSel = i;
@@ -175,13 +189,19 @@ public:
                 }
             }
 
+            if (filaSel == -1 || colSel == -1) break;
+
             int cantidad = min(oferta[filaSel], demanda[colSel]);
             asignacion[filaSel][colSel] = cantidad;
-            cout << "Asignar " << cantidad << " a celda (" << filaSel << "," << colSel << ") con costo " << costos[filaSel][colSel] << "\n\n";
+
+            cout << "Asignar " << cantidad << " a celda (" << (filaSel + 1)
+                 << "," << (colSel + 1) << ") con costo "
+                 << costos[filaSel][colSel] << "\n\n";
+
             cout << "Estado actual de la matriz de asignaciones:\n";
-            for (int i = 1; i <= m; i++) {
-                for (int j = 1; j <= n; j++) {
-                    cout << asignacion[i][j]<< "\t";
+            for (int i = 0; i < m; i++) {
+                for (int j = 0; j < n; j++) {
+                    cout << asignacion[i][j] << "\t";
                 }
                 cout << "\n";
             }
@@ -191,34 +211,31 @@ public:
             demanda[colSel] -= cantidad;
             if (oferta[filaSel] == 0) filaActiva[filaSel] = false;
             if (demanda[colSel] == 0) columnaActiva[colSel] = false;
-
-            delete[] penalizacion;
-            delete[] esFila;
-            delete[] indice;
         }
     }
 
-    void imprimirResultado() {
-        int total = 0;
+    void imprimirResultado() const {
+        long long total = 0;
+        long long unidades = 0;
         cout << "\nMatriz de asignaciones:\n";
-        for (int i = 1; i <= m; i++) {
-            for (int j = 1; j <= n; j++) {
+        for (int i = 0; i < m; i++) {
+            for (int j = 0; j < n; j++) {
                 cout << asignacion[i][j] << "\t";
-                total += asignacion[i][j] * costos[i][j];
+                unidades += asignacion[i][j];
+                total += static_cast<long long>(asignacion[i][j]) * costos[i][j];
             }
             cout << "\n";
         }
-        cout << "\nCosto total: " << total << "\n";
-    }
-
-    ~ProblemaTransporte() {
-        liberarMemoria();
+        cout << "\nTotal unidades asignadas: " << unidades << "\n";
+        cout << "Costo total: " << total << "\n";
     }
 };
 
 int main() {
     ProblemaTransporte problema;
-    problema.leerDatos();
+    if (!problema.leerDatos()) {
+        return 1;
+    }
     problema.resolver();
     problema.imprimirResultado();
     return 0;
