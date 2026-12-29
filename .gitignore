@@ -4,6 +4,8 @@
 *.app
 *.o
 *.obj
+transporte
+test_transporte
 problema_transporte
 
 # IDE / OS

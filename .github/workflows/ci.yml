@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build solver and unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Iinclude src/transporte.cpp src/main.cpp -o transporte
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Iinclude src/transporte.cpp tests/test_transporte.cpp -o test_transporte
+
+      - name: Run unit tests
+        run: ./test_transporte
+
+      - name: Smoke test CLI and benchmark
+        run: |
+          ./transporte --file examples/ejemplo_3x3.txt
+          ./transporte --file examples/ejemplo_desbalanceado.txt
+          ./transporte --benchmark 25 --size 6x6 --seed 42
